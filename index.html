@@ -1204,11 +1204,38 @@
       return writeFileToSelectedFolder(filename, jsonText, { silentIfUnset });
     }
 
+    function isMobileDevice() {
+      return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    }
+
+    // Compartir el JSON con el menú del móvil (permite elegir Drive, WhatsApp, correo...).
+    // Devuelve: 'ok' | 'cancelado' | 'no-soportado' | 'error'
+    async function shareJsonFile(jsonText) {
+      try {
+        const file = new File([jsonText], BACKUP_FILENAME, { type: 'application/json' });
+        if (!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] }))) {
+          return 'no-soportado';
+        }
+        await navigator.share({ files: [file], title: 'Copia del calendario 2027' });
+        return 'ok';
+      } catch (err) {
+        if (err && err.name === 'AbortError') return 'cancelado';
+        return 'error';
+      }
+    }
+
     async function saveJsonAsPicker() {
       const jsonText = JSON.stringify(state, null, 2);
-      if (!supportsSaveFilePicker()) {
+      const now = () => new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      // En el móvil, el selector de archivos del navegador no puede escribir en Drive:
+      // se usa el menú de compartir, y si no existe, se descarga el archivo.
+      if (isMobileDevice() || !supportsSaveFilePicker()) {
+        const r = await shareJsonFile(jsonText);
+        if (r === 'ok') { setStatus(`Copia compartida · ${now()}`); return; }
+        if (r === 'cancelado') { setStatus('Guardado cancelado'); return; }
         triggerClassicDownload(jsonText);
-        setStatus('Guardar como... no soportado; se descargó el JSON');
+        setStatus(`Se descargó el JSON en Descargas (${BACKUP_FILENAME}) · ${now()}`);
         return;
       }
       try {
@@ -1222,13 +1249,13 @@
         const writable = await fileHandle.createWritable();
         await writable.write(jsonText);
         await writable.close();
-        const now = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        setStatus(`JSON guardado en ${fileHandle.name} · ${now}`);
+        setStatus(`JSON guardado en ${fileHandle.name} · ${now()}`);
       } catch (err) {
         if (err && err.name === 'AbortError') {
           setStatus('Guardar como... cancelado');
         } else {
-          setStatus(formatFsError(err, 'Error al guardar archivo'));
+          triggerClassicDownload(jsonText);
+          setStatus(`No se pudo escribir ahí; se descargó el JSON (${BACKUP_FILENAME}) · ${now()}`);
         }
       }
     }
@@ -1908,6 +1935,7 @@
   <script>
     (function () {
       if (typeof window.showDirectoryPicker !== 'function') document.documentElement.classList.add('no-dir-api');
+      if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) { var sb = document.getElementById('btn-save-as'); if (sb) sb.textContent = 'Guardar en Drive / compartir'; }
       if ('serviceWorker' in navigator && location.protocol !== 'file:') {
         window.addEventListener('load', function () {
           navigator.serviceWorker.register('sw.js').catch(function () {});
