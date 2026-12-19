@@ -1813,11 +1813,133 @@
       });
       closeModal();persistAndRefresh('Día actualizado');
     }
-    function printTableView(targetId,title,headers,rows) {
-      const el=$(targetId);
-      el.innerHTML=`<h2>${escapeHtml(title)}</h2><p>Generado el ${formatDMY(localIsoToday())}</p><table><thead><tr>${headers.map(h=>`<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(cell=>`<td>${escapeHtml(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-      document.querySelectorAll('.print-view').forEach(e=>e.classList.remove('active-print'));
-      el.classList.add('active-print');window.print();el.classList.remove('active-print');
+    // ---- Exportar PDF: se genera dentro de la app (no depende del diálogo de impresión) ----
+    const PDF_WIN = {'€':0x80,'‚':0x82,'„':0x84,'…':0x85,'‘':0x91,'’':0x92,'“':0x93,'”':0x94,'•':0x95,'–':0x96,'—':0x97,'™':0x99};
+    function pdfBytes(s) {
+      let o = '';
+      for (const ch of String(s)) {
+        const c = ch.codePointAt(0);
+        if (PDF_WIN[ch] !== undefined) o += String.fromCharCode(PDF_WIN[ch]);
+        else if ((c >= 32 && c <= 126) || (c >= 160 && c <= 255)) o += ch;
+        else if (c === 9 || c === 10 || c === 13) o += ' ';
+        else o += '?';
+      }
+      return o;
+    }
+    function pdfEsc(s) { return s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)'); }
+    const _pdfCtx = document.createElement('canvas').getContext('2d');
+    function pdfTextWidth(str, size, bold) {
+      _pdfCtx.font = (bold ? 'bold ' : '') + size + 'px Arial, Helvetica, sans-serif';
+      return _pdfCtx.measureText(String(str)).width * 1.04;
+    }
+    function pdfWrap(text, maxW, size, bold) {
+      const out = [];
+      String(text).split(/\r?\n/).forEach(par => {
+        const words = par.split(/\s+/).filter(Boolean);
+        if (!words.length) { out.push(''); return; }
+        let line = '';
+        words.forEach(w => {
+          const cand = line ? line + ' ' + w : w;
+          if (pdfTextWidth(cand, size, bold) <= maxW) { line = cand; return; }
+          if (line) { out.push(line); line = ''; }
+          while (pdfTextWidth(w, size, bold) > maxW && w.length > 1) {
+            let k = w.length - 1;
+            while (k > 1 && pdfTextWidth(w.slice(0, k), size, bold) > maxW) k--;
+            out.push(w.slice(0, k)); w = w.slice(k);
+          }
+          line = w;
+        });
+        out.push(line);
+      });
+      return out.length ? out : [''];
+    }
+    function buildTablePdf(title, headers, rows) {
+      const PW = 595.28, PH = 841.89, M = 40, FS = 9, LH = 12, PAD = 4, W = PW - 2 * M;
+      const n = headers.length;
+      const nat = headers.map((h, i) => {
+        let w = pdfTextWidth(h, FS, true);
+        rows.forEach(r => String(r[i] == null ? '' : r[i]).split(/\r?\n/).forEach(l => { w = Math.max(w, pdfTextWidth(l, FS, false)); }));
+        return w + 2 * PAD;
+      });
+      const total = nat.reduce((a, b) => a + b, 0);
+      let colW;
+      if (total <= W) { colW = nat.slice(); colW[n - 1] += W - total; }
+      else {
+        colW = nat.map((w, i) => i < n - 1 ? Math.min(w, W * 0.25) : 0);
+        const used = colW.reduce((a, b) => a + b, 0);
+        colW[n - 1] = Math.max(W - used, W * 0.25);
+        const sum = colW.reduce((a, b) => a + b, 0);
+        if (sum > W) { const f = W / sum; colW = colW.map(w => w * f); }
+      }
+      const pages = []; let ops = []; let y = M; let first = true;
+      const f2 = v => v.toFixed(2);
+      const fillRect = (x, yT, w, h, g) => ops.push(`${g} g ${f2(x)} ${f2(PH - yT - h)} ${f2(w)} ${f2(h)} re f 0 g`);
+      const strokeRect = (x, yT, w, h) => ops.push(`0.6 G 0.5 w ${f2(x)} ${f2(PH - yT - h)} ${f2(w)} ${f2(h)} re S`);
+      const put = (s, x, yBase, size, bold) => ops.push(`BT /${bold ? 'F2' : 'F1'} ${size} Tf ${f2(x)} ${f2(PH - yBase)} Td (${pdfEsc(pdfBytes(s))}) Tj ET`);
+      const drawRow = (cells, bold, fill) => {
+        const lines = cells.map((c, i) => pdfWrap(c, colW[i] - 2 * PAD, FS, bold).slice(0, 60));
+        const h = Math.max(...lines.map(l => l.length)) * LH + 2 * PAD;
+        if (y + h > PH - M - 14 && y > M + 40) { pages.push(ops); ops = []; y = M; drawHeader(); return drawRow(cells, bold, fill); }
+        let x = M;
+        lines.forEach((ls, i) => {
+          if (fill) fillRect(x, y, colW[i], h, fill);
+          strokeRect(x, y, colW[i], h);
+          ls.forEach((l, k) => put(l, x + PAD, y + PAD + FS + k * LH - 1.5, FS, bold));
+          x += colW[i];
+        });
+        y += h;
+      };
+      const drawHeader = () => drawRow(headers.map(String), true, 0.9);
+      put(title, M, y + 14, 14, true); y += 22;
+      put('Generado el ' + formatDMY(localIsoToday()), M, y + 9, 9, false); y += 20;
+      drawHeader();
+      rows.forEach(r => drawRow(headers.map((_, i) => String(r[i] == null ? '' : r[i])), false, null));
+      pages.push(ops);
+      const N = pages.length;
+      const contents = pages.map((p, i) => {
+        const lab = 'Página ' + (i + 1) + ' de ' + N;
+        const q = ops; ops = p; put(lab, PW - M - pdfTextWidth(lab, 8, false), PH - 22, 8, false); ops = q;
+        return p.join('\n');
+      });
+      const objs = [];
+      objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+      objs[2] = `<< /Type /Pages /Kids [${contents.map((_, i) => (5 + 2 * i) + ' 0 R').join(' ')}] /Count ${N} >>`;
+      objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+      objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+      contents.forEach((c, i) => {
+        objs[5 + 2 * i] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + 2 * i} 0 R >>`;
+        objs[6 + 2 * i] = `<< /Length ${c.length} >>\nstream\n${c}\nendstream`;
+      });
+      let out = '%PDF-1.4\n';
+      const offs = [];
+      for (let i = 1; i < objs.length; i++) { offs[i] = out.length; out += `${i} 0 obj\n${objs[i]}\nendobj\n`; }
+      const xref = out.length;
+      out += `xref\n0 ${objs.length}\n0000000000 65535 f \n`;
+      for (let i = 1; i < objs.length; i++) out += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+      out += `trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+      const bytes = new Uint8Array(out.length);
+      for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+      return new Blob([bytes], { type: 'application/pdf' });
+    }
+    function printTableView(targetId, title, headers, rows) {
+      const names = { 'print-le': 'libre_eleccion_2027', 'print-inc': 'bajas_y_otros_2027', 'print-notes': 'notas_2027' };
+      const safeRows = rows.length ? rows : [['Sin registros'].concat(headers.slice(1).map(() => ''))];
+      try {
+        const blob = buildTablePdf(title, headers, safeRows);
+        const name = (names[targetId] || 'listado_2027') + '_' + localIsoToday() + '.pdf';
+        downloadBlob(blob, name);
+        setStatus('PDF descargado: ' + name);
+      } catch (err) {
+        // Plan B: impresión del navegador
+        const el = $(targetId);
+        el.innerHTML = `<h2>${escapeHtml(title)}</h2><p>Generado el ${formatDMY(localIsoToday())}</p><table><thead><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${safeRows.map(row => `<tr>${row.map(cell => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+        document.querySelectorAll('.print-view').forEach(e => e.classList.remove('active-print'));
+        el.classList.add('active-print');
+        const done = () => el.classList.remove('active-print');
+        window.addEventListener('afterprint', done, { once: true });
+        setTimeout(done, 60000);
+        window.print();
+      }
     }
     function exportImportantICS() {
       const esc = s => String(s||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
