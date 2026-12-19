@@ -681,6 +681,9 @@
     input, select, textarea { font-size: 16px; }
     @media (max-width:640px) { body { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); padding-left: max(6px, env(safe-area-inset-left)); padding-right: max(6px, env(safe-area-inset-right)); } }
     .no-dir-api #btn-folder, .no-dir-api .toggle-label { display: none; }
+    .holiday-list { padding: 6px 10px 10px; display: flex; flex-direction: column; gap: 4px; border-top: 1px dashed var(--border); margin-top: 4px; }
+    .holiday-item { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--text); }
+    .holiday-item .holiday-ring { width: 20px; height: 20px; font-size: 0.7rem; }
   </style>
 </head>
 <body>
@@ -1527,6 +1530,18 @@
         });
 
         card.appendChild(daysEl);
+
+        const monthHolidays = Object.keys(NAVARRA_HOLIDAYS_2027)
+          .filter(k => k.startsWith('2027-' + String(mIdx + 1).padStart(2, '0') + '-'))
+          .sort();
+        if (monthHolidays.length) {
+          const hl = document.createElement('div');
+          hl.className = 'holiday-list';
+          hl.innerHTML = monthHolidays.map(k =>
+            `<div class="holiday-item"><span class="holiday-ring">${parseInt(k.slice(8), 10)}</span><span>${escapeHtml(NAVARRA_HOLIDAYS_2027[k])}</span></div>`
+          ).join('');
+          card.appendChild(hl);
+        }
         grid.appendChild(card);
       });
       applyMonthFilter();
