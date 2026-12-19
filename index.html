@@ -1,0 +1,1909 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Calendario 2027 — Equipo C4</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Cal 2027 C4" />
+  <meta name="theme-color" content="#1d6f42" />
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --excel: #1d6f42;
+      --excel-hover: #155331;
+      --excel-soft: #e8f3ed;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --m-bg: #dbeafe; --m-fg: #1d4ed8;
+      --t-bg: #ffedd5; --t-fg: #c2410c;
+      --n-bg: #ede9fe; --n-fg: #6d28d9;
+      --f-bg: #dcfce7; --f-fg: #15803d;
+      --v-bg: #bbf7d0; --v-fg: #14532d;
+      --le-bg: #fef08a; --le-fg: #854d0e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.45;
+    }
+
+    .app {
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--excel);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .tab {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .tab.active {
+      background: var(--excel);
+      color: #ffffff;
+      border-color: var(--excel);
+    }
+
+    .toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    button:hover {
+      background: #f8fafc;
+    }
+
+    button.primary {
+      background: var(--excel);
+      color: #ffffff;
+      border-color: var(--excel);
+    }
+
+    button.primary:hover {
+      background: var(--excel-hover);
+    }
+
+    button.danger {
+      color: #b91c1c;
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+
+    button.danger:hover {
+      background: #fee2e2;
+    }
+
+    .status {
+      margin-left: auto;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 500;
+      max-width: 100%;
+      word-break: break-word;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text);
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #f8fafc;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-label input:disabled {
+      cursor: not-allowed;
+    }
+
+    .env-banner {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.83rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .env-banner.visible {
+      display: block;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+      gap: 12px;
+    }
+
+    .month-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .month-title {
+      background: var(--excel-soft);
+      color: var(--excel);
+      font-weight: 700;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dow {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border-bottom: 1.5px solid #94a3b8;
+    }
+    .days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+      padding: 4px;
+      background: #e2e8f0;
+    }
+
+    .dow div {
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 5px 0;
+      border-bottom: 1px solid #e2e8f0;
+      background: #f8fafc;
+    }
+
+    .day {
+      min-height: 58px;
+      border: 1.5px solid #94a3b8;
+      border-radius: 6px;
+      padding: 5px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      background: var(--surface);
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .day.weekend {
+      background: #f8fafc;
+    }
+
+    .day.empty {
+      background: #f1f5f9;
+      cursor: default;
+    }
+
+    .day:not(.empty):hover {
+      border-color: var(--excel);
+      box-shadow: 0 0 0 1.5px rgba(29, 111, 66, 0.28);
+    }
+
+
+    .day.cell-M { background: #eef4fc; }
+    .day.cell-T { background: #fdf3ea; }
+    .day.cell-N { background: #f3f0fc; }
+    .day.cell-F { background: #eef8f2; }
+    .day.cell-V { background: #d1fae5; }
+    .day.cell-B { background: #fdf0f0; }
+    .day.cell-E { background: #f1f4f8; }
+    .day.cell-P { background: #edf8f7; }
+    .day.has-le {
+      background: #fcf8df !important;
+      border: 2px solid #b45309;
+      box-shadow: inset 0 0 0 1px #d4b238;
+    }
+    .holiday-ring {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #dc2626;
+      background: rgba(255, 255, 255, 0.72);
+      color: #991b1b;
+      font-weight: 800;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .holiday-badge {
+      display: inline-block;
+      margin-left: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #1e40af;
+      background: #dbeafe;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .day.cell-M .pill.s-M { background: #dbeafe; color: #1d4ed8; }
+    .day.cell-T .pill.s-T { background: #ffedd5; color: #c2410c; }
+    .day.cell-N .pill.s-N { background: #ede9fe; color: #6d28d9; }
+    .day.cell-F .pill.s-F { background: #dcfce7; color: #15803d; }
+    .day.cell-V .pill.s-V { background: #86efac; color: #14532d; }
+    .day.cell-B .pill.s-B { background: #fee2e2; color: #b91c1c; }
+    .day.cell-E .pill.s-E { background: #e2e8f0; color: #334155; }
+    .day.cell-P .pill.s-P { background: #ccfbf1; color: #0f766e; }
+    .pill.s-LE { background: #fef08a; color: #854d0e; border: 1px solid #d4b238; }
+
+
+    .day.empty {
+      background: #eef2f6;
+      border-color: #cbd5e1;
+      cursor: default;
+    }
+    .day.weekend:not(.empty) {
+      border-color: #64748b;
+    }
+    .dow div {
+      border-right: 1px solid #cbd5e1;
+    }
+    .dow div:last-child {
+      border-right: none;
+    }
+
+
+    .day-num {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .pills {
+      display: flex;
+      gap: 3px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      font-size: 1.38rem;
+      font-weight: 400;
+      padding: 2px 7px;
+      border-radius: 5px;
+      line-height: 1.05;
+      letter-spacing: 0.01em;
+    }
+
+    .s-M { background: var(--m-bg); color: var(--m-fg); }
+    .s-T { background: var(--t-bg); color: var(--t-fg); }
+    .s-N { background: var(--n-bg); color: var(--n-fg); }
+    .s-F { background: var(--f-bg); color: var(--f-fg); }
+    .s-V { background: var(--v-bg); color: var(--v-fg); }
+    .s-LE { background: var(--le-bg); color: var(--le-fg); border: 1px solid #eab308; }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .kpi span {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: block;
+    }
+
+    .kpi strong {
+      font-size: 1.45rem;
+      color: var(--text);
+    }
+
+    .kpi.accent strong {
+      color: var(--excel);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel h2 {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .table-le {
+      width: 100%;
+      min-width: 560px;
+      table-layout: fixed;
+    }
+
+    .table-le th:nth-child(1),
+    .table-le td:nth-child(1) {
+      width: 120px;
+      white-space: nowrap;
+    }
+
+    .table-le th:nth-child(2),
+    .table-le td:nth-child(2) {
+      width: 100px;
+      white-space: nowrap;
+    }
+
+    .table-le th:nth-child(3),
+    .table-le td:nth-child(3) {
+      width: 96px;
+      white-space: nowrap;
+    }
+
+    .table-le th:nth-child(4),
+    .table-le td:nth-child(4) {
+      width: auto;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .table-le th:nth-child(5),
+    .table-le td:nth-child(5) {
+      width: 96px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    input, select {
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.86rem;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 18px;
+      width: 100%;
+      max-width: 390px;
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18);
+    }
+
+    .modal h3 {
+      margin-bottom: 12px;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .modal .row {
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.86rem;
+    }
+
+    .modal .checkbox-row {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .modal .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+
+    .s-B { background: #fee2e2; color: #b91c1c; }
+    .s-E { background: #e2e8f0; color: #334155; }
+    .s-P { background: #ccfbf1; color: #0f766e; }
+    .note-indicator {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #dc2626;
+      box-shadow: 0 0 0 1.5px #ffffff;
+    }
+    .day { position: relative; }
+    .print-view { display: none; }
+    @media print {
+      .app, .modal-backdrop { display: none !important; }
+      .print-view.active-print { display: block !important; padding: 16px; }
+      .print-view h2 { margin-bottom: 8px; }
+      .print-view table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      .print-view th, .print-view td { border: 1px solid #94a3b8; padding: 6px 8px; }
+    }
+    @media (max-width: 640px) {
+      .modal-backdrop.open {
+        align-items: flex-start;
+        padding: 10px;
+        padding-bottom: 42vh;
+        overflow-y: auto;
+      }
+    }
+
+    .confirm-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: #b91c1c;
+      font-weight: 600;
+    }
+  @media (max-width:640px) {
+    html, body {max-width:100%;overflow-x:hidden}
+    body {padding:6px}
+    header {padding:8px;gap:6px}
+    h1 {font-size:1.0rem;line-height:1.2}
+    .tabs {
+      display:grid;
+      grid-template-columns:repeat(5, minmax(0, 1fr));
+      gap:4px;
+      width:100%;
+      overflow-x:visible;
+      padding-bottom:0;
+    }
+    .tab {
+      padding:7px 2px;
+      font-size:0.68rem;
+      line-height:1.15;
+      text-align:center;
+      white-space:normal;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height:36px;
+    }
+    .toolbar {padding:8px;gap:6px}
+    .toolbar button {padding:6px 8px;font-size:.76rem;flex:1 1 calc(50% - 6px)}
+    .file-options {border:1px solid var(--border);border-radius:9px;background:var(--surface);margin-bottom:5px}
+    .file-options summary {cursor:pointer;padding:8px 12px;font-weight:700;color:var(--excel);font-size:.86rem}
+    .file-options .toolbar {border:0;margin:0;border-top:1px solid var(--border);border-radius:0}
+    .save-status {display:block;margin:0 2px 6px;min-height:16px;font-size:.74rem}
+    .upcoming summary {cursor:pointer;font-weight:700;font-size:.86rem}
+    .today-badge {display:inline-block;font-size:.5rem;line-height:1;padding:2px 3px;border-radius:3px;background:#0f766e;color:#fff;margin-left:2px;vertical-align:middle}
+    .calendar-controls {padding:8px;gap:6px;margin-bottom:8px}
+    .calendar-controls .legend {font-size:.7rem;line-height:1.3;width:100%}
+    #current-month-label {min-width:96px;font-size:.82rem}
+    .grid-12 {grid-template-columns:minmax(0,1fr);gap:8px}
+    .grid-12.single-month {grid-template-columns:minmax(0,1fr)}
+    .days {gap:2px;padding:3px}
+    .day {min-height:54px;padding:3px}
+    .grid-12.single-month .day {min-height:64px;padding:3px}
+    .day-num {font-size:.74rem}
+    .holiday-ring {width:19px;height:19px;font-size:.7rem;border-width:1.5px}
+    .pill {font-size:1.05rem;padding:1px 4px;font-weight:400}
+    .grid-12.single-month .pill {font-size:1.22rem;padding:1px 5px;font-weight:400}
+    .month-title {padding:7px 9px;font-size:.86rem}
+    .upcoming {padding:8px 10px}
+    .panel {padding:10px}
+    .table-wrap {overflow-x:hidden}
+    .table-le {min-width:0;table-layout:fixed}
+    .table-le th, .table-le td,
+    #view-inc table th, #view-inc table td,
+    #view-notes table th, #view-notes table td,
+    #view-le table th, #view-le table td {
+      padding:6px 4px;
+      font-size:.72rem;
+      white-space:normal;
+      word-break:break-word;
+    }
+    #quotas-body td,
+    #view-le .panel:first-of-type th {
+      white-space: nowrap;
+      word-break: normal;
+      padding: 6px 5px;
+      font-size: .72rem;
+    }
+    #quotas-body button {
+      padding: 4px 5px;
+      font-size: .7rem;
+    }
+    .table-le th:nth-child(1), .table-le td:nth-child(1) {width:24%}
+    .table-le th:nth-child(2), .table-le td:nth-child(2) {width:18%}
+    .table-le th:nth-child(3), .table-le td:nth-child(3) {width:16%}
+    .table-le th:nth-child(4), .table-le td:nth-child(4) {width:22%}
+    .table-le th:nth-child(5), .table-le td:nth-child(5) {width:20%}
+    .kpis {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
+    .kpi {padding:8px 10px}
+    .kpi strong {font-size:1.2rem}
+  }
+  .calendar-controls {background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:12px}
+  .month-navigation {display:inline-flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .month-navigation[hidden] {display:none}
+  #current-month-label {min-width:110px;text-align:center;font-size:.85rem;color:var(--excel)}
+  .month-navigation button:disabled {opacity:.4;cursor:not-allowed}
+  .calendar-controls .legend {color:var(--muted);font-size:.78rem}
+  .day.today {outline:3px solid #0f766e;outline-offset:-3px}
+  .day.today .day-num {color:#0f766e;font-size:.95rem}
+  .day.important .day-num::after {content:' ★';color:#b45309}
+  .grid-12.single-month {grid-template-columns:minmax(0,650px);justify-content:center}
+  .grid-12.single-month .day {min-height:92px}
+  .grid-12.single-month .pill {font-size:1.58rem;font-weight:400;padding:2px 8px}
+  .upcoming {padding:10px 14px}.upcoming .panel-header {margin-bottom:3px}
+  .upcoming-row {display:flex;align-items:center;gap:8px;margin:5px 0;flex-wrap:wrap;font-size:.85rem}.upcoming-row button {margin-left:auto}
+  .muted {color:var(--muted);font-size:.86rem}.stat-details {padding:10px 14px}.stat-details summary {cursor:pointer;font-weight:700}.stat-details .kpis {margin:12px 0 0}
+  .original-shift {font-size:.82rem;color:var(--muted);background:#f1f5f9;padding:8px;border-radius:6px;margin:8px 0}
+  textarea {width:100%;padding:7px;border:1px solid var(--border);border-radius:6px;font:inherit;resize:vertical}
+  button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible {outline:3px solid #0f766e;outline-offset:2px}
+
+    /* --- Ajustes app móvil --- */
+    html { -webkit-text-size-adjust: 100%; }
+    body { padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom)); padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); -webkit-tap-highlight-color: transparent; }
+    button, .tab, select { touch-action: manipulation; }
+    input, select, textarea { font-size: 16px; }
+    @media (max-width:640px) { body { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); padding-left: max(6px, env(safe-area-inset-left)); padding-right: max(6px, env(safe-area-inset-right)); } }
+    .no-dir-api #btn-folder, .no-dir-api .toggle-label { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Calendario 2027 — Equipo C4</h1>
+      <div class="tabs">
+        <button class="tab active" data-tab="cal">Calendario 2027</button>
+        <button class="tab" data-tab="le">Libre Elección</button>
+        <button class="tab" data-tab="inc">Bajas y otros</button>
+        <button class="tab" data-tab="notes">Notas</button>
+        <button class="tab" data-tab="stats">Resumen</button>
+      </div>
+    </header>
+
+    <details class="file-options"><summary>💾 Guardar y copias</summary>
+      <div class="toolbar">
+      <button class="primary" id="btn-save">Guardar ahora</button>
+      <button id="btn-folder">Elegir carpeta</button>
+      <label class="toggle-label" title="Guarda automáticamente el JSON en la carpeta elegida al editar">
+        <input type="checkbox" id="chk-autosave-folder" disabled />
+        <span>Guardar en carpeta</span>
+      </label>
+      <button id="btn-save-as">Guardar como...</button>
+      <button id="btn-export">Descargar JSON</button>
+      <button id="btn-ics">Exportar .ics</button>
+      <button id="btn-import">Importar JSON</button>
+      <input type="file" id="file-import" accept="application/json" style="display:none" />
+    </div>
+    </details>
+    <p class="save-status status" id="status-msg" role="status">Listo</p>
+
+    <div class="env-banner" id="env-banner"></div>
+
+    <section id="view-cal" class="view active">
+      <div class="calendar-controls">
+        <label for="month-filter">Mostrar</label>
+        <select id="month-filter"><option value="all">Todo el año</option><option value="month" selected>Un mes</option></select>
+        <div id="month-navigation" class="month-navigation" hidden>
+          <button type="button" id="btn-prev-month" aria-label="Mes anterior">◀ Anterior</button>
+          <strong id="current-month-label" aria-live="polite"></strong>
+          <button type="button" id="btn-next-month" aria-label="Mes siguiente">Siguiente ▶</button>
+        </div>
+        
+        
+        
+      </div>
+      <div class="grid-12" id="cal-grid"></div>
+
+    </section>
+
+    <section id="view-stats" class="view">
+      <div class="panel">
+        <h2>Resumen de turnos de 2027</h2>
+        <p class="muted">Número de días asignados a cada tipo de turno o ausencia durante 2027.</p>
+        <div class="kpis" id="shift-stats" style="margin-top:14px;"></div>
+      </div>
+    </section>
+
+    <section id="view-le" class="view">
+      <div class="kpis" id="le-kpis"></div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Cupos por año</h2>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <input type="number" id="new-year" placeholder="Año (ej. 2028)" min="2020" max="2050" style="width:130px" />
+            <input type="number" id="new-quota" step="0.5" min="0" value="0" style="width:90px" />
+            <button class="primary" id="btn-add-year">Añadir año</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="table-quotas">
+            <thead>
+              <tr>
+                <th>Año</th>
+                <th>Cupo</th>
+                <th>Disfrutado</th>
+                <th>Restante</th>
+                <th>Ajustar</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="quotas-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Días asignados (LE)</h2>
+          <button class="primary" id="btn-print-le">Exportar PDF</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table-le">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Año cupo</th>
+                <th>Cantidad</th>
+                <th>Nota</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="le-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-inc" class="view">
+      <div class="kpis" id="inc-kpis"></div>
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Bajas y otros (B, E, P)</h2>
+          <button class="primary" id="btn-print-inc">Exportar PDF</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Fecha</th><th>Tipo</th><th>Nota</th><th>Acción</th></tr>
+            </thead>
+            <tbody id="inc-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-notes" class="view">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Notas</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="text" id="notes-filter" placeholder="Buscar fecha o nota..." />
+              <select id="notes-type-filter"><option value="all">Todos los tipos</option><option value="personal">Personal</option><option value="trabajo">Trabajo</option><option value="cita">Citas</option><option value="recordatorio">Recordatorios</option></select>
+            <button class="primary" id="btn-print-notes">Exportar PDF</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Fecha</th><th>Turno / LE</th><th>Nota</th><th>Acción</th></tr>
+            </thead>
+            <tbody id="notes-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="print-view" id="print-le"></div>
+  <div class="print-view" id="print-inc"></div>
+  <div class="print-view" id="print-notes"></div>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="modal">
+      <h3 id="modal-title">Día</h3>
+      <div class="row">
+        <label for="modal-shift">Turno</label>
+        <select id="modal-shift">
+          <option value="">—</option>
+          <option value="M">M — Mañana</option>
+          <option value="T">T — Tarde</option>
+          <option value="N">N — Noche</option>
+          <option value="F">F — Festivo</option>
+          <option value="V">V — Vacaciones</option>
+          <option value="B">B — Baja</option>
+          <option value="E">E — ERTE</option>
+          <option value="P">P — Permiso</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="modal-day-note">Nota del día</label>
+        <textarea id="modal-day-note" rows="3" placeholder="Anotación opcional"></textarea>
+        </div>
+        <div class="row"><label for="modal-note-type">Tipo de anotación</label><select id="modal-note-type"><option value="personal">Personal</option><option value="trabajo">Trabajo</option><option value="cita">Cita</option><option value="recordatorio">Recordatorio</option></select>
+        </div><div class="row checkbox-row"><input type="checkbox" id="modal-important" /><label for="modal-important">Anotación importante</label>
+      </div>
+      <div class="original-shift" id="modal-original"></div>
+      <div class="row checkbox-row">
+        <input type="checkbox" id="modal-range-enabled" />
+        <label for="modal-range-enabled">Aplicar hasta fecha (rango)</label>
+      </div>
+      <div class="row" id="modal-range-row" style="display:none">
+        <label for="modal-range-end">Hasta</label>
+        <input type="date" id="modal-range-end" min="2027-01-01" max="2027-12-31" />
+      </div>
+      <div class="row checkbox-row">
+        <input type="checkbox" id="modal-le-enabled" />
+        <label for="modal-le-enabled">Asignar Libre Elección (LE)</label>
+      </div>
+      <div class="row">
+        <label for="modal-le-year">Año del cupo</label>
+        <select id="modal-le-year"></select>
+      </div>
+      <div class="row">
+        <label for="modal-le-qty">Cantidad</label>
+        <select id="modal-le-qty">
+          <option value="1">1</option>
+          <option value="0.5">0.5</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="modal-le-note">Nota</label>
+        <input type="text" id="modal-le-note" placeholder="Opcional" />
+      </div>
+      <div class="actions">
+        <button id="modal-cancel">Cancelar</button>
+        <button class="primary" id="modal-save">Aplicar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+
+    const STORAGE_KEY = 'calendario_2027_c4_le_final_v1';
+    const NAVARRA_HOLIDAYS_2027 = {
+      '2027-01-01': 'Año Nuevo',
+      '2027-01-06': 'Epifanía del Señor',
+      '2027-03-19': 'San José',
+      '2027-03-25': 'Jueves Santo',
+      '2027-03-26': 'Viernes Santo',
+      '2027-03-29': 'Lunes de Pascua',
+      '2027-05-01': 'Fiesta del Trabajo',
+      '2027-08-15': 'Asunción de la Virgen',
+      '2027-10-12': 'Fiesta Nacional de España',
+      '2027-11-01': 'Todos los Santos',
+      '2027-11-30': 'Festivo local (30 de noviembre)',
+      '2027-12-03': 'San Francisco Javier (Día de Navarra)',
+      '2027-12-06': 'Día de la Constitución',
+      '2027-12-08': 'Inmaculada Concepción',
+      '2027-12-25': 'Natividad del Señor'
+    };
+    const MONTHS = [
+      'ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
+      'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'
+    ];
+    const DOW = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
+
+    // Turnos exactos 2027 Equipo C4 (1 y 2 de mayo en F)
+    const BASE_SHIFTS = {
+      ENERO: ['F','F','F','F','F','F','M','M','M','M','N','N','N','F','F','F','F','M','M','M','T','T','T','T','F','F','F','F','F','F','F'],
+      FEBRERO: ['T','T','T','N','N','N','N','F','F','F','M','M','M','M','N','N','N','F','F','F','F','M','M','M','T','T','T','T'],
+      MARZO: ['F','F','F','F','F','F','F','T','T','T','N','N','N','N','F','F','F','M','M','M','M','N','N','N','F','F','F','F','M','M','M'],
+      ABRIL: ['T','T','T','T','F','F','F','F','F','F','F','T','T','T','N','N','N','N','F','F','F','M','M','M','M','N','N','N','F','F'],
+      MAYO: ['F','F','M','M','M','T','T','T','T','F','F','F','F','F','F','F','T','T','T','N','N','N','N','F','F','F','M','M','M','M','N'],
+      JUNIO: ['N','N','F','F','F','F','M','M','M','T','T','T','T','F','F','F','F','F','F','F','T','T','T','N','N','N','N','F','F','F'],
+      JULIO: ['M','M','M','M','M','V','V','V','V','V','V','N','N','N','N','V','V','V','M','M','M','T','T','T','T','V','V','V','V','V','V'],
+      AGOSTO: ['V','T','T','T','N','N','N','N','V','V','V','M','M','M','M','N','N','N','V','V','V','V','M','M','M','T','T','T','T','V','V'],
+      SEPTIEMBRE: ['V','V','V','V','V','T','T','T','N','N','N','N','F','F','F','M','M','M','M','N','N','N','F','F','F','F','M','M','M','T'],
+      OCTUBRE: ['T','T','T','F','F','F','F','F','F','F','T','T','T','N','N','N','N','F','F','F','M','M','M','M','N','N','N','F','F','F','F'],
+      NOVIEMBRE: ['M','M','M','T','T','T','T','F','F','F','F','F','F','F','T','T','T','N','N','N','N','F','F','F','M','M','M','M','N','N'],
+      DICIEMBRE: ['N','F','F','F','F','M','M','M','T','T','T','T','F','F','F','F','F','F','F','T','T','T','T','F','F','F','F','F','M','M','M']
+    };
+
+    // 15 registros iniciales de Libre Elección del Excel
+    const BASE_ENTRIES = [
+      { id: 1, date: '2025-06-10', year: 2025, qty: 1, note: '' },
+      { id: 2, date: '2025-06-11', year: 2025, qty: 1, note: '' },
+      { id: 3, date: '2025-06-12', year: 2025, qty: 1, note: '' },
+      { id: 4, date: '2025-06-13', year: 2025, qty: 1, note: '' },
+      { id: 5, date: '2025-06-14', year: 2025, qty: 1, note: '' },
+      { id: 6, date: '2025-06-15', year: 2025, qty: 1, note: '' },
+      { id: 7, date: '2025-09-08', year: 2025, qty: 1, note: '' },
+      { id: 8, date: '2025-09-12', year: 2025, qty: 1, note: '' },
+      { id: 9, date: '2026-04-30', year: 2025, qty: 1, note: '' },
+      { id: 10, date: '2026-06-08', year: 2026, qty: 1, note: '' },
+      { id: 11, date: '2026-06-09', year: 2026, qty: 1, note: '' },
+      { id: 12, date: '2026-06-10', year: 2026, qty: 1, note: '' },
+      { id: 13, date: '2026-06-11', year: 2026, qty: 1, note: '' },
+      { id: 14, date: '2026-06-12', year: 2026, qty: 1, note: '' },
+      { id: 15, date: '2026-06-13', year: 2026, qty: 1, note: '' }
+    ];
+
+    function cloneDefaultState() {
+      return {
+        shifts: JSON.parse(JSON.stringify(BASE_SHIFTS)),
+        quotas: { 2025: 9.5, 2026: 14, 2027: 4, 2028: 0, 2029: 0, 2030: 0 },
+        entries: JSON.parse(JSON.stringify(BASE_ENTRIES)),
+        dayNotes: {},
+        dayNoteTypes: {},
+        importantNotes: {},
+        originalShifts: JSON.parse(JSON.stringify(BASE_SHIFTS))
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || !parsed.quotas) return cloneDefaultState();
+        const shifts = JSON.parse(JSON.stringify(BASE_SHIFTS));
+        if (parsed.shifts && typeof parsed.shifts === 'object') {
+          for (const m of MONTHS) {
+            if (Array.isArray(parsed.shifts[m])) {
+              shifts[m] = shifts[m].map((v, i) => ['M','T','N','F','V','B','E','P',''].includes(parsed.shifts[m][i]) ? parsed.shifts[m][i] : v);
+            }
+          }
+        }
+        shifts.MAYO[0] = shifts.MAYO[0] || 'F';
+        shifts.MAYO[1] = shifts.MAYO[1] || 'F';
+        return {
+          shifts,
+          quotas: parsed.quotas,
+          entries: Array.isArray(parsed.entries) ? parsed.entries : [],
+          dayNotes: (parsed.dayNotes && typeof parsed.dayNotes === 'object') ? parsed.dayNotes : {},
+          dayNoteTypes: (parsed.dayNoteTypes && typeof parsed.dayNoteTypes === 'object') ? parsed.dayNoteTypes : {},
+          importantNotes: (parsed.importantNotes && typeof parsed.importantNotes === 'object') ? parsed.importantNotes : {},
+          originalShifts: (parsed.originalShifts && typeof parsed.originalShifts === 'object') ? parsed.originalShifts : JSON.parse(JSON.stringify(BASE_SHIFTS))
+        };
+      } catch {
+        return cloneDefaultState();
+      }
+    }
+
+    let state = loadState();
+    let activeDate = null;
+    let folderHandle = null;
+    let folderNeedsReconnect = false;
+    let autoSaveFolderEnabled = false;
+
+    const IDB_NAME = 'calendario_2027_c4_fs_db';
+    const IDB_STORE = 'handles';
+    const IDB_KEY = 'backup_dir';
+    const AUTOSAVE_PREF_KEY = 'calendario_2027_c4_autosave_folder';
+    const BACKUP_FILENAME = 'calendario_2027_c4_le.json';
+
+    function isInIframe() {
+      try {
+        return window.self !== window.top;
+      } catch {
+        return true;
+      }
+    }
+
+    function supportsDirectoryPicker() {
+      return typeof window.showDirectoryPicker === 'function';
+    }
+
+    function supportsSaveFilePicker() {
+      return typeof window.showSaveFilePicker === 'function';
+    }
+
+    function formatFsError(err, fallbackMsg) {
+      if (!err) return fallbackMsg;
+      const name = err.name || 'Error';
+      const msg = err.message || fallbackMsg;
+      if (name === 'SecurityError' || name === 'NotAllowedError') {
+        if (isInIframe()) {
+          return `${name}: bloqueado por el iframe/vista previa (${msg}). Abre el HTML en una pestaña directa de Chrome/Edge.`;
+        }
+        return `${name}: permiso denegado o contexto no seguro (${msg}).`;
+      }
+      return `${name}: ${msg}`;
+    }
+
+    function updateEnvCapabilityUI() {
+      const banner = document.getElementById('env-banner');
+      const folderBtn = document.getElementById('btn-folder');
+      const autoChk = document.getElementById('chk-autosave-folder');
+      const inFrame = isInIframe();
+      const hasDir = supportsDirectoryPicker();
+      const hasSaveAs = supportsSaveFilePicker();
+
+      if (inFrame) {
+        banner.textContent = 'Estás dentro de una vista previa/iframe: el selector de carpeta del navegador suele estar bloqueado (SecurityError). Usa "Guardar como..." o "Descargar JSON", o abre el archivo directamente en Chrome/Edge.';
+        banner.classList.add('visible');
+      } else if (!hasDir) {
+        banner.textContent = 'Tus datos se guardan en este dispositivo. Para copias de seguridad usa "Descargar JSON"' + (hasSaveAs ? ' o "Guardar como...".' : '.');
+        banner.classList.add('visible');
+      } else {
+        banner.textContent = '';
+        banner.classList.remove('visible');
+      }
+
+      if (folderBtn) {
+        folderBtn.title = hasDir
+          ? (inFrame ? 'Puede estar bloqueado en vista previa/iframe' : 'Elegir carpeta local para backups JSON')
+          : 'No soportado en este navegador; usa Descargar JSON';
+      }
+
+      const canAutoSave = Boolean(folderHandle && hasDir);
+      autoChk.disabled = !canAutoSave;
+      if (!canAutoSave) {
+        autoChk.checked = false;
+      } else {
+        autoChk.checked = autoSaveFolderEnabled;
+      }
+    }
+
+    function openHandleDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) return reject(new Error('IndexedDB no disponible'));
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function persistFolderHandle(handle) {
+      try {
+        const db = await openHandleDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(handle, IDB_KEY);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+      } catch {
+        // Ignorar si el entorno no permite persistir handles
+      }
+    }
+
+    async function restoreFolderHandle() {
+      // No restaurar ni mostrar carpeta al abrir; solo si el usuario la elige
+      folderHandle = null;
+      folderNeedsReconnect = false;
+      autoSaveFolderEnabled = false;
+      updateFolderButtonLabel();
+      updateEnvCapabilityUI();
+    }
+
+    function updateFolderButtonLabel() {
+      const btn = document.getElementById('btn-folder');
+      if (!btn) return;
+      btn.textContent = folderHandle
+        ? `Carpeta: ${folderHandle.name}${folderNeedsReconnect ? ' (reconectar)' : ''}`
+        : 'Elegir carpeta';
+      updateEnvCapabilityUI();
+    }
+
+    async function ensureWritePermission(handle) {
+      if (!handle || typeof handle.queryPermission !== 'function') return false;
+      let perm = await handle.queryPermission({ mode: 'readwrite' });
+      if (perm === 'granted') {
+        folderNeedsReconnect = false;
+        updateFolderButtonLabel();
+        return true;
+      }
+      if (typeof handle.requestPermission === 'function') {
+        perm = await handle.requestPermission({ mode: 'readwrite' });
+        folderNeedsReconnect = perm !== 'granted';
+        updateFolderButtonLabel();
+        return perm === 'granted';
+      }
+      return false;
+    }
+
+    async function pickBackupFolder() {
+      if (!supportsDirectoryPicker()) {
+        const msg = isInIframe()
+          ? 'Elegir carpeta no disponible en iframe/vista previa. Usa "Guardar como..." o "Descargar JSON".'
+          : 'Tu navegador no soporta showDirectoryPicker (Safari/Firefox). Usa "Descargar JSON".';
+        setStatus(msg);
+        updateEnvCapabilityUI();
+        return;
+      }
+      try {
+        const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        folderHandle = handle;
+        folderNeedsReconnect = false;
+        await persistFolderHandle(handle);
+        autoSaveFolderEnabled = true;
+        localStorage.setItem(AUTOSAVE_PREF_KEY, '1');
+        updateFolderButtonLabel();
+        setStatus(`Carpeta seleccionada: ${handle.name} (autoguardado activado)`);
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          setStatus('Selección de carpeta cancelada');
+        } else {
+          setStatus(formatFsError(err, 'No se pudo abrir el selector de carpeta'));
+        }
+        updateEnvCapabilityUI();
+      }
+    }
+
+    function triggerClassicDownload(jsonText) {
+      const blob = new Blob([jsonText], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = BACKUP_FILENAME;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function writeFileToSelectedFolder(filename, content, { silentIfUnset = false } = {}) {
+      if (!folderHandle) {
+        if (!silentIfUnset) setStatus('No hay carpeta elegida');
+        return false;
+      }
+      try {
+        const ok = await ensureWritePermission(folderHandle);
+        if (!ok) {
+          setStatus('NotAllowedError: permiso de escritura denegado en la carpeta');
+          return false;
+        }
+        const fileHandle = await folderHandle.getFileHandle(filename, { create: true });
+        const writable = await fileHandle.createWritable();
+        await writable.write(content);
+        await writable.close();
+        const now = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        setStatus(`Guardado en ${folderHandle.name}/${filename} · ${now}`);
+        return true;
+      } catch (err) {
+        setStatus(formatFsError(err, 'Error al escribir en la carpeta'));
+        return false;
+      }
+    }
+
+    async function writeJsonToSelectedFolder(jsonText, { silentIfUnset = false, filename = BACKUP_FILENAME } = {}) {
+      return writeFileToSelectedFolder(filename, jsonText, { silentIfUnset });
+    }
+
+    async function saveJsonAsPicker() {
+      const jsonText = JSON.stringify(state, null, 2);
+      if (!supportsSaveFilePicker()) {
+        triggerClassicDownload(jsonText);
+        setStatus('Guardar como... no soportado; se descargó el JSON');
+        return;
+      }
+      try {
+        const fileHandle = await window.showSaveFilePicker({
+          suggestedName: BACKUP_FILENAME,
+          types: [{
+            description: 'Archivo JSON',
+            accept: { 'application/json': ['.json'] }
+          }]
+        });
+        const writable = await fileHandle.createWritable();
+        await writable.write(jsonText);
+        await writable.close();
+        const now = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        setStatus(`JSON guardado en ${fileHandle.name} · ${now}`);
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          setStatus('Guardar como... cancelado');
+        } else {
+          setStatus(formatFsError(err, 'Error al guardar archivo'));
+        }
+      }
+    }
+
+    async function exportJsonToDisk() {
+      const jsonText = JSON.stringify(state, null, 2);
+      if (folderHandle && supportsDirectoryPicker()) {
+        const saved = await writeJsonToSelectedFolder(jsonText, { silentIfUnset: true });
+        if (saved) {
+          return;
+        }
+      }
+      triggerClassicDownload(jsonText);
+      const now = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      setStatus(`JSON descargado (${BACKUP_FILENAME}) · ${now}`);
+    }
+
+
+    function formatDMY(iso) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function getShiftAtIso(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      if (y !== 2027) return '';
+      const mName = MONTHS[m - 1];
+      return (state.shifts[mName] || [])[d - 1] || '';
+    }
+
+    function setShiftAtIso(iso, val) {
+      const [y, m, d] = iso.split('-').map(Number);
+      if (y !== 2027) return;
+      const mName = MONTHS[m - 1];
+      if (state.shifts[mName] && d >= 1 && d <= state.shifts[mName].length) {
+        state.shifts[mName][d - 1] = val;
+      }
+    }
+
+    function enumerateIsoRange(startIso, endIso) {
+      const out = [];
+      const s = new Date(startIso + 'T00:00:00');
+      const e = new Date(endIso + 'T00:00:00');
+      if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime()) || e < s) return [startIso];
+      for (let dt = new Date(s); dt <= e; dt.setDate(dt.getDate() + 1)) {
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const d = String(dt.getDate()).padStart(2, '0');
+        const iso = `${y}-${m}-${d}`;
+        if (iso >= '2027-01-01' && iso <= '2027-12-31') out.push(iso);
+      }
+      return out.length ? out : [startIso];
+    }
+
+    function renderInc() {
+      const rows = [];
+      let cB = 0, cE = 0, cP = 0;
+      MONTHS.forEach((mName, mIdx) => {
+        const arr = state.shifts[mName] || [];
+        arr.forEach((sh, i) => {
+          if (sh === 'B' || sh === 'E' || sh === 'P') {
+            if (sh === 'B') cB++;
+            if (sh === 'E') cE++;
+            if (sh === 'P') cP++;
+            const iso = dateKey(mIdx, i + 1);
+            const note = (state.dayNotes && state.dayNotes[iso]) || '';
+            rows.push({ iso, sh, note });
+          }
+        });
+      });
+      document.getElementById('inc-kpis').innerHTML = `
+        <div class="kpi"><span>Baja (B)</span><strong>${cB}</strong></div>
+        <div class="kpi"><span>ERTE (E)</span><strong>${cE}</strong></div>
+        <div class="kpi"><span>Permiso (P)</span><strong>${cP}</strong></div>
+        <div class="kpi accent"><span>Total (B, E, P)</span><strong>${rows.length}</strong></div>
+      `;
+      const body = document.getElementById('inc-body');
+      body.innerHTML = rows.length ? rows.map(r => `
+        <tr>
+          <td>${formatDMY(r.iso)}</td>
+          <td><span class="pill s-${r.sh}">${r.sh}</span></td>
+          <td>${escapeHtml(r.note)}</td>
+          <td><button data-edit-iso="${r.iso}">Editar</button></td>
+        </tr>
+      `).join('') : '<tr><td colspan="4">Sin registros de B, E o P.</td></tr>';
+      body.querySelectorAll('button[data-edit-iso]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const iso = btn.dataset.editIso;
+          const [y, m, d] = iso.split('-').map(Number);
+          openModal(MONTHS[m - 1], d, iso);
+        });
+      });
+    }
+
+    function renderNotes() {
+      const q = (document.getElementById('notes-filter')?.value || '').trim().toLowerCase();
+      const map = new Map();
+      if (state.dayNotes) {
+        for (const [iso, note] of Object.entries(state.dayNotes)) {
+          if (note) map.set(iso, { iso, note, leNote: '' });
+        }
+      }
+      for (const e of state.entries) {
+        if (e.note) {
+          const prev = map.get(e.date) || { iso: e.date, note: '', leNote: '' };
+          prev.leNote = e.note;
+          map.set(e.date, prev);
+        }
+      }
+      const list = [...map.values()]
+        .filter(item => {
+          const txt = `${formatDMY(item.iso)} ${item.iso} ${item.note} ${item.leNote}`.toLowerCase();
+          return !q || txt.includes(q);
+        })
+        .sort((a, b) => a.iso.localeCompare(b.iso));
+      const body = document.getElementById('notes-body');
+      body.innerHTML = list.length ? list.map(item => {
+        const sh = getShiftAtIso(item.iso);
+        const hasLe = state.entries.some(e => e.date === item.iso);
+        const joined = [item.note, item.leNote ? 'LE: ' + item.leNote : ''].filter(Boolean).join(' · ');
+        return `
+          <tr>
+            <td>${formatDMY(item.iso)}</td>
+            <td>${sh ? `<span class="pill s-${sh}">${sh}</span>` : ''} ${hasLe ? '<span class="pill s-LE">LE</span>' : ''}</td>
+            <td>${escapeHtml(joined)}</td>
+            <td><button data-edit-iso="${item.iso}">Editar</button></td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="4">Sin notas.</td></tr>';
+      body.querySelectorAll('button[data-edit-iso]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const iso = btn.dataset.editIso;
+          const [y, m, d] = iso.split('-').map(Number);
+          openModal(MONTHS[m - 1], d, iso);
+        });
+      });
+    }
+
+    function printTableView(targetId, title, headers, rows) {
+      const el = document.getElementById(targetId);
+      const today = formatDMY(new Date().toISOString().slice(0, 10));
+      el.innerHTML = `
+        <h2>${title}</h2>
+        <p>Generado el ${today}</p>
+        <table>
+          <thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+          <tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table>
+      `;
+      document.querySelectorAll('.print-view').forEach(p => p.classList.remove('active-print'));
+      el.classList.add('active-print');
+      window.print();
+      el.classList.remove('active-print');
+    }
+
+    function exportImportantICS() {
+      const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Equipo C4//Calendario 2027//ES',
+        'CALSCALE:GREGORIAN'
+      ];
+      const leMap = new Map();
+      for (const e of state.entries) leMap.set(e.date, e);
+
+      MONTHS.forEach((mName, mIdx) => {
+        (state.shifts[mName] || []).forEach((sh, i) => {
+          const iso = dateKey(mIdx, i + 1);
+          const le = leMap.get(iso);
+          const isImportant = Boolean(le) || sh === 'V' || sh === 'B' || sh === 'E' || sh === 'P';
+          if (!isImportant) return;
+          const dtStart = iso.replace(/-/g, '');
+          const dtObj = new Date(iso + 'T00:00:00');
+          dtObj.setDate(dtObj.getDate() + 1);
+          const dtEnd = `${dtObj.getFullYear()}${String(dtObj.getMonth() + 1).padStart(2, '0')}${String(dtObj.getDate()).padStart(2, '0')}`;
+          const summary = le ? `Libre Elección (LE) · ${sh || 'Turno'}` : `Turno ${sh}`;
+          const desc = [(state.dayNotes && state.dayNotes[iso]) || '', le && le.note ? 'LE: ' + le.note : '']
+            .filter(Boolean).join(' | ').replace(/[\r\n]+/g, ' ');
+          lines.push(
+            'BEGIN:VEVENT',
+            `UID:${iso}-c4@calendario2027`,
+            `DTSTART;VALUE=DATE:${dtStart}`,
+            `DTEND;VALUE=DATE:${dtEnd}`,
+            `SUMMARY:${summary}`,
+            `DESCRIPTION:${desc}`,
+            'END:VEVENT'
+          );
+        });
+      });
+      lines.push('END:VCALENDAR');
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'calendario_2027_c4_importante.ics';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('Exportado .ics (LE, V, B, E, P)');
+    }
+
+    function fmt(n) {
+      const val = Number(n) || 0;
+      return val.toLocaleString('es-ES', {
+        minimumFractionDigits: Number.isInteger(val) ? 0 : 1,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function setStatus(msg) {
+      document.getElementById('status-msg').textContent = msg;
+    }
+
+    function saveState(label = 'Guardado') {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const now = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        setStatus(`${label} · ${now}`);
+        if (folderHandle && (autoSaveFolderEnabled || label === 'Guardado manual')) {
+          void writeJsonToSelectedFolder(JSON.stringify(state, null, 2), { silentIfUnset: true });
+        }
+      } catch (err) {
+        setStatus(formatFsError(err, 'Error al guardar en localStorage'));
+      }
+    }
+
+    function dateKey(monthIdx, day) {
+      return `2027-${String(monthIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById('cal-grid');
+      grid.innerHTML = '';
+
+      const leByDate = new Map();
+      for (const e of state.entries) {
+        leByDate.set(e.date, (leByDate.get(e.date) || 0) + (Number(e.qty) || 0));
+      }
+
+      MONTHS.forEach((mName, mIdx) => {
+        const card = document.createElement('div');
+        card.className = 'month-card';
+        const shiftArr = state.shifts[mName] || [];
+        card.innerHTML = `<div class="month-title"><span>${mName} 2027</span><span style="font-size:0.75rem;font-weight:600;color:var(--muted)">${shiftArr.length}d</span></div>`;
+
+        const dow = document.createElement('div');
+        dow.className = 'dow';
+        DOW.forEach(d => {
+          const el = document.createElement('div');
+          el.textContent = d;
+          dow.appendChild(el);
+        });
+        card.appendChild(dow);
+
+        const daysEl = document.createElement('div');
+        daysEl.className = 'days';
+
+        const firstJsDay = new Date(2027, mIdx, 1).getDay();
+        const offset = (firstJsDay + 6) % 7;
+        for (let i = 0; i < offset; i++) {
+          const empty = document.createElement('div');
+          empty.className = 'day empty';
+          daysEl.appendChild(empty);
+        }
+
+        shiftArr.forEach((sh, idx) => {
+          const dayNum = idx + 1;
+          const key = dateKey(mIdx, dayNum);
+          const isWeekend = ((offset + idx) % 7) >= 5;
+          const leQty = leByDate.get(key) || 0;
+          const hasNote = Boolean((state.dayNotes && state.dayNotes[key]) || (state.entries.some(e => e.date === key && e.note)));
+
+          const holidayName = NAVARRA_HOLIDAYS_2027[key] || '';
+          const cell = document.createElement('div');
+          cell.className = `day${sh ? ` cell-${sh}` : ''}${isWeekend ? ' weekend' : ''}${leQty > 0 ? ' has-le' : ''}${holidayName ? ' is-holiday' : ''}${key === localIsoToday() ? ' today' : ''}${state.importantNotes?.[key] ? ' important' : ''}`;
+          if (holidayName) cell.title = `${formatDMY(key)} · ${holidayName}`;
+          cell.innerHTML = `
+            ${hasNote ? '<span class="note-indicator" title="Con nota"></span>' : ''}
+            <div class="day-num">${holidayName ? `<span class="holiday-ring">${dayNum}</span>` : dayNum}${key === localIsoToday() ? '<span class="today-badge">HOY</span>' : ''}</div>
+            <div class="pills">
+              ${sh ? `<span class="pill s-${sh}">${sh}</span>` : ''}
+              ${leQty > 0 ? `<span class="pill s-LE">LE</span>` : ''}
+            </div>
+          `;
+          cell.addEventListener('click', () => openModal(mName, dayNum, key));
+          daysEl.appendChild(cell);
+        });
+
+        card.appendChild(daysEl);
+        grid.appendChild(card);
+      });
+      applyMonthFilter();
+      renderUpcoming();
+      renderStats();
+    }
+
+    function renderLE() {
+      const normalizedQuotas = {};
+      for (const [k, v] of Object.entries(state.quotas || {})) {
+        const y = Number(String(k).trim());
+        if (Number.isInteger(y)) {
+          normalizedQuotas[y] = Math.max(Number(normalizedQuotas[y]) || 0, Number(v) || 0);
+        }
+      }
+      state.quotas = normalizedQuotas;
+      const years = [...new Set(Object.keys(state.quotas).map(Number))].sort((a, b) => a - b);
+      const usedByYear = {};
+      years.forEach(y => { usedByYear[y] = 0; });
+
+      for (const e of state.entries) {
+        const y = Number(e.year);
+        usedByYear[y] = (usedByYear[y] || 0) + (Number(e.qty) || 0);
+      }
+
+      const totalQuota = years.reduce((sum, y) => sum + (Number(state.quotas[y]) || 0), 0);
+      const totalUsed = state.entries.reduce((sum, e) => sum + (Number(e.qty) || 0), 0);
+      const totalLeft = totalQuota - totalUsed;
+
+      document.getElementById('le-kpis').innerHTML = `
+        <div class="kpi accent"><span>Disponibles</span><strong>${fmt(totalLeft)}</strong></div>
+        <div class="kpi"><span>Disfrutados</span><strong>${fmt(totalUsed)}</strong></div>
+        <div class="kpi"><span>Cupo total</span><strong>${fmt(totalQuota)}</strong></div>
+      `;
+
+      const qBody = document.getElementById('quotas-body');
+      qBody.innerHTML = '';
+      years.forEach(y => {
+        const q = Number(state.quotas[y]) || 0;
+        const u = usedByYear[y] || 0;
+        const rem = q - u;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${y}</strong></td>
+          <td>${fmt(q)}</td>
+          <td>${fmt(u)}</td>
+          <td style="font-weight:700;color:${rem < 0 ? '#b91c1c' : '#1d6f42'}">${fmt(rem)}</td>
+          <td>
+            <button data-adj="-0.5" data-y="${y}">-0.5</button>
+            <button data-adj="0.5" data-y="${y}">+0.5</button>
+          </td>
+          <td style="text-align:right"><button class="danger" data-del-y="${y}">Quitar</button></td>
+        `;
+        qBody.appendChild(tr);
+      });
+
+      qBody.querySelectorAll('button[data-adj]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const y = Number(btn.dataset.y);
+          const delta = Number(btn.dataset.adj);
+          rememberUndo();
+          state.quotas[y] = Math.max(0, (Number(state.quotas[y]) || 0) + delta);
+          saveState('Cupo actualizado');
+          renderLE();
+        });
+      });
+
+      qBody.querySelectorAll('button[data-del-y]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const y = Number(btn.dataset.delY);
+          if (state.entries.some(e => Number(e.year) === y)) { setStatus('No puedes quitar un año con días LE asignados'); return; }
+          rememberUndo();
+          delete state.quotas[y];
+          saveState('Año eliminado');
+          renderLE();
+        });
+      });
+
+      const lBody = document.getElementById('le-body');
+      lBody.innerHTML = '';
+      const sorted = [...state.entries].sort((a, b) => a.date.localeCompare(b.date) || (a.id || 0) - (b.id || 0));
+      sorted.forEach(e => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(formatDMY(e.date))}</td>
+          <td>${escapeHtml(e.year)}</td>
+          <td><strong>${fmt(e.qty)}</strong></td>
+          <td title="${escapeHtml(e.note || '')}">${escapeHtml(e.note || '')}</td>
+          <td style="text-align:right"><button class="danger" data-del-id="${e.id}">Quitar</button></td>
+        `;
+        lBody.appendChild(tr);
+      });
+
+      lBody.querySelectorAll('button[data-del-id]').forEach(btn => btn.addEventListener('click', () => {
+        rememberUndo();
+        state.entries = state.entries.filter(e => String(e.id) !== btn.dataset.delId);
+        persistAndRefresh('LE eliminada');
+      }));
+    }
+
+    let undoState = null;
+    const $ = id => document.getElementById(id);
+    const TYPES = ['personal','trabajo','cita','recordatorio'];
+    function localIsoToday() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function rememberUndo() {
+      undoState = JSON.stringify(state);
+      if ($('btn-undo')) $('btn-undo').disabled = false;
+    }
+    function undoLast() {
+      if (!undoState) return;
+      state = JSON.parse(undoState);
+      undoState = null;
+      if ($('btn-undo')) $('btn-undo').disabled = true;
+      persistAndRefresh('Último cambio deshecho');
+    }
+    function persistAndRefresh(label) {
+      saveState(label);
+      renderCalendar(); renderLE(); renderInc(); renderNotes();
+    }
+    function defaultMonth2027() {
+      const now = new Date();
+      return now.getFullYear() < 2027 ? 0 : now.getFullYear() > 2027 ? 11 : now.getMonth();
+    }
+    let selectedMonth = defaultMonth2027();
+    function applyMonthFilter() {
+      const single = $('month-filter').value === 'month';
+      $('cal-grid').classList.toggle('single-month',single);
+      $('month-navigation').hidden = !single;
+      [...$('cal-grid').children].forEach((card,i) => {card.style.display = !single || i === selectedMonth ? '' : 'none';});
+      $('current-month-label').textContent = `${MONTHS[selectedMonth]} 2027`;
+      $('btn-prev-month').disabled = !single || selectedMonth === 0;
+      $('btn-next-month').disabled = !single || selectedMonth === 11;
+    }
+    function renderStats() {
+      const count = {M:0,T:0,N:0,F:0,V:0,B:0,E:0,P:0};
+      MONTHS.forEach(m => (state.shifts[m] || []).forEach(sh => {if (sh in count) count[sh]++;}));
+      const labels = {M:'Mañana',T:'Tarde',N:'Noche',F:'Festivo',V:'Vacaciones',B:'Baja',E:'ERTE',P:'Permiso'};
+      $('shift-stats').innerHTML = Object.keys(count).map(k => `<div class="kpi"><span>${labels[k]}</span><strong>${count[k]}</strong></div>`).join('');
+    }
+    function renderUpcoming() {
+      const box = $('upcoming-list');
+      if (!box) return;
+      const today = localIsoToday();
+      const dates = Object.keys(state.dayNotes || {}).filter(d => d >= today && state.dayNotes[d]).sort().slice(0,7);
+      if (!dates.length) {box.innerHTML = '<span class="muted">No hay anotaciones próximas.</span>'; return;}
+      box.innerHTML = dates.map(d => `<div class="upcoming-row"><strong>${formatDMY(d)}</strong><span>${state.importantNotes?.[d] ? '★ ' : ''}${escapeHtml((state.dayNoteTypes?.[d] || 'personal').toUpperCase())}: ${escapeHtml(state.dayNotes[d])}</span><button type="button" data-upcoming="${d}">Ver</button></div>`).join('');
+      box.querySelectorAll('[data-upcoming]').forEach(b => b.addEventListener('click', () => openIso(b.dataset.upcoming)));
+    }
+    function openIso(iso) {
+      if (!iso.startsWith('2027-')) {setStatus('Las anotaciones de otros años son de consulta; edítalas desde su archivo anual');return;}
+      const [,m,d] = iso.split('-').map(Number);
+      openModal(MONTHS[m-1],d,iso);
+    }
+    function renderNotes() {
+      const q = $('notes-filter').value.trim().toLowerCase();
+      const typeFilter = $('notes-type-filter').value;
+      const grouped = new Map();
+      Object.entries(state.dayNotes || {}).forEach(([date,note]) => {if(note) grouped.set(date,{date,note,le:[]});});
+      state.entries.forEach(e => {if(e.note){const v = grouped.get(e.date) || {date:e.date,note:'',le:[]};v.le.push(e.note);grouped.set(e.date,v);}});
+      const rows = [...grouped.values()].sort((a,b)=>a.date.localeCompare(b.date)).filter(r=>{
+        const type = state.dayNoteTypes?.[r.date] || 'personal';
+        return (typeFilter==='all' || type===typeFilter) && `${r.date} ${formatDMY(r.date)} ${r.note} ${r.le.join(' ')}`.toLowerCase().includes(q);
+      });
+      $('notes-body').innerHTML = rows.length ? rows.map(r => `<tr><td>${formatDMY(r.date)}</td><td>${escapeHtml(getShiftAtIso(r.date))}${state.entries.some(e=>e.date===r.date)?' · LE':''}</td><td>${state.importantNotes?.[r.date]?'★ ':''}${escapeHtml(r.note)}${r.le.length?' · LE: '+escapeHtml(r.le.join('; ')):''}</td><td>${r.date.startsWith('2027-')?`<button type="button" data-edit-iso="${r.date}">Editar</button>`:'Histórico'}</td></tr>`).join('') : '<tr><td colspan="4">Sin notas.</td></tr>';
+      $('notes-body').querySelectorAll('[data-edit-iso]').forEach(b => b.addEventListener('click',()=>openIso(b.dataset.editIso)));
+    }
+    function openModal(mName,dayNum,key) {
+      activeDate = {mName,dayNum,key};
+      const here = (state.shifts[mName]||[])[dayNum-1]||'';
+      const entry = state.entries.find(e=>e.date===key);
+      const holidayName = NAVARRA_HOLIDAYS_2027[key] || '';
+      $('modal-title').innerHTML = `${escapeHtml(formatDMY(key))} (${escapeHtml(mName)})${holidayName ? `<span class="holiday-badge">${escapeHtml(holidayName)}</span>` : ''}`;
+      $('modal-shift').value = here;
+      $('modal-day-note').value = state.dayNotes?.[key] || '';
+      $('modal-note-type').value = TYPES.includes(state.dayNoteTypes?.[key]) ? state.dayNoteTypes[key] : 'personal';
+      $('modal-important').checked = Boolean(state.importantNotes?.[key]);
+      $('modal-original').textContent = `Turno inicialmente previsto: ${(state.originalShifts?.[mName] || BASE_SHIFTS[mName] || [])[dayNum-1] || 'Sin asignar'} · Turno actual: ${here || 'Sin asignar'}`;
+      $('modal-range-enabled').checked = false;
+      $('modal-range-row').style.display = 'none';
+      $('modal-range-end').value = key;
+      $('modal-le-enabled').checked = Boolean(entry);
+      const years = [...new Set(Object.keys(state.quotas).map(Number))].sort((a, b) => a - b).map(String);
+      $('modal-le-year').innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+      $('modal-le-year').value = entry ? String(entry.year) : (years.includes('2027')?'2027':years[0]);
+      $('modal-le-qty').value = Number(entry?.qty) === .5 ? '0.5' : '1';
+      $('modal-le-note').value = entry?.note || '';
+      $('modal').classList.add('open');
+    }
+    function closeModal() { activeDate=null; $('modal').classList.remove('open'); }
+    function quotaAvailable(year, dates, qty) {
+      const taken = state.entries.filter(e=>Number(e.year)===year && !dates.includes(e.date)).reduce((sum,e)=>sum+(Number(e.qty)||0),0);
+      return (Number(state.quotas[year])||0) - taken >= qty*dates.length-0.00001;
+    }
+    function applyDay() {
+      if (!activeDate) return;
+      const start = activeDate.key;
+      const end = $('modal-range-enabled').checked ? $('modal-range-end').value : start;
+      if (!end || end < start || end > '2027-12-31') {setStatus('Revisa la fecha final del rango');return;}
+      const dates = enumerateIsoRange(start,end);
+      const enabled = $('modal-le-enabled').checked;
+      const year = Number($('modal-le-year').value), qty = Number($('modal-le-qty').value);
+      if (enabled && (!Object.hasOwn(state.quotas,String(year)) || !quotaAvailable(year,dates,qty))) {setStatus('No hay suficiente cupo de Libre Elección para esas fechas');alert('No hay suficiente cupo de Libre Elección para las fechas seleccionadas.');return;}
+      rememberUndo();
+      const note = $('modal-day-note').value.trim();
+      state.dayNotes ||= {};state.dayNoteTypes ||= {};state.importantNotes ||= {};
+      dates.forEach((date,i)=>{
+        setShiftAtIso(date,$('modal-shift').value);
+        if(note) {state.dayNotes[date]=note;state.dayNoteTypes[date]=$('modal-note-type').value;if($('modal-important').checked) state.importantNotes[date]=true;else delete state.importantNotes[date];}
+        else {delete state.dayNotes[date];delete state.dayNoteTypes[date];delete state.importantNotes[date];}
+        state.entries=state.entries.filter(e=>e.date!==date);
+        if(enabled) state.entries.push({id:Date.now()+i,date,year,qty,note:$('modal-le-note').value.trim()});
+      });
+      closeModal();persistAndRefresh('Día actualizado');
+    }
+    function printTableView(targetId,title,headers,rows) {
+      const el=$(targetId);
+      el.innerHTML=`<h2>${escapeHtml(title)}</h2><p>Generado el ${formatDMY(localIsoToday())}</p><table><thead><tr>${headers.map(h=>`<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(cell=>`<td>${escapeHtml(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+      document.querySelectorAll('.print-view').forEach(e=>e.classList.remove('active-print'));
+      el.classList.add('active-print');window.print();el.classList.remove('active-print');
+    }
+    function exportImportantICS() {
+      const esc = s => String(s||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
+      const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Equipo C4//Calendario 2027//ES','CALSCALE:GREGORIAN'];
+      MONTHS.forEach((month,mi)=> (state.shifts[month]||[]).forEach((sh,i)=>{
+        const date=dateKey(mi,i+1), le=state.entries.filter(e=>e.date===date);
+        if(!le.length && !['V','B','E','P'].includes(sh) && !state.importantNotes?.[date])return;
+        const d = new Date(2027,mi,i+2);
+        const end=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+        const summary=le.length?'Libre Elección (LE)':state.importantNotes?.[date]?'Anotación importante':`Turno ${sh}`;
+        lines.push('BEGIN:VEVENT',`UID:${date}-c4@calendario2027`,`DTSTART;VALUE=DATE:${date.replace(/-/g,'')}`,`DTEND;VALUE=DATE:${end}`,`SUMMARY:${esc(summary)}`,`DESCRIPTION:${esc([state.dayNotes?.[date],...le.map(e=>e.note)].filter(Boolean).join(' | '))}`,'END:VEVENT');
+      }));
+      lines.push('END:VCALENDAR');
+      const icsContent = lines.join('\r\n');
+      const icsFilename = 'calendario_2027_c4_importante.ics';
+      if (folderHandle && supportsDirectoryPicker()) {
+        writeFileToSelectedFolder(icsFilename, icsContent).then(ok => {
+          if (!ok) {
+            downloadBlob(new Blob([icsContent], { type: 'text/calendar;charset=utf-8' }), icsFilename);
+          }
+        });
+      } else {
+        downloadBlob(new Blob([icsContent], { type: 'text/calendar;charset=utf-8' }), icsFilename);
+        setStatus('Calendario .ics exportado en Descargas (elige una carpeta para guardarlo allí)');
+      }
+    }
+    function downloadBlob(blob,name) {const url=URL.createObjectURL(blob), a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    const copyName = () => `calendario_2027_c4_${localIsoToday()}_${new Date().toTimeString().slice(0,8).replace(/:/g,'-')}.json`;
+    function validateImported(data) {
+      if(!data || typeof data!=='object'||!data.quotas||typeof data.quotas!=='object'||Array.isArray(data.quotas)) throw Error('Faltan cupos');
+      const shifts=JSON.parse(JSON.stringify(BASE_SHIFTS));
+      MONTHS.forEach(m=>{if(Array.isArray(data.shifts?.[m])) shifts[m]=shifts[m].map((v,i)=>['M','T','N','F','V','B','E','P',''].includes(data.shifts[m][i])?data.shifts[m][i]:v);});
+      const quotas={};Object.entries(data.quotas).forEach(([y,q])=>{if(/^20\d\d$/.test(y)&&Number.isFinite(Number(q))&&Number(q)>=0)quotas[y]=Number(q);});
+      if(!Object.keys(quotas).length) throw Error('No hay cupos válidos');
+      const entries=Array.isArray(data.entries)? data.entries.map((e,i)=>({id:i+1,date:String(e.date||''),year:Number(e.year),qty:Number(e.qty),note:String(e.note||'')})).filter(e=>/^20\d\d-\d\d-\d\d$/.test(e.date)&&Number.isInteger(e.year)&&numOk(e.qty)):[];
+      const cleanMap=o=>o && typeof o==='object'&&!Array.isArray(o)?Object.fromEntries(Object.entries(o).filter(([d])=>/^20\d\d-\d\d-\d\d$/.test(d))):{};
+      return {shifts,quotas,entries,dayNotes:cleanMap(data.dayNotes),dayNoteTypes:cleanMap(data.dayNoteTypes),importantNotes:cleanMap(data.importantNotes),originalShifts:data.originalShifts && typeof data.originalShifts==='object'?data.originalShifts:JSON.parse(JSON.stringify(BASE_SHIFTS))};
+    }
+    function numOk(n){return n===1||n===.5;}
+    // Main interface wiring: registered exactly once.
+    $('month-filter').addEventListener('change',()=>{
+      if ($('month-filter').value === 'month') selectedMonth = defaultMonth2027();
+      applyMonthFilter();
+    });
+
+    $('btn-prev-month').addEventListener('click',()=>{
+      selectedMonth = Math.max(0,selectedMonth-1);applyMonthFilter();
+    });
+    $('btn-next-month').addEventListener('click',()=>{
+      selectedMonth = Math.min(11,selectedMonth+1);applyMonthFilter();
+    });
+    
+    $('modal-cancel').addEventListener('click',closeModal);
+    $('modal-save').addEventListener('click',applyDay);
+    $('modal-range-enabled').addEventListener('change',e=>$('modal-range-row').style.display=e.target.checked?'':'none');
+    $('btn-ics').addEventListener('click',exportImportantICS);
+    $('notes-filter').addEventListener('input',renderNotes);
+    $('notes-type-filter').addEventListener('change',renderNotes);
+    document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      tab.classList.add('active');$(`view-${tab.dataset.tab}`).classList.add('active');
+      if (window.innerWidth <= 640) tab.scrollIntoView({block:'nearest',inline:'nearest'});
+      if(tab.dataset.tab==='le')renderLE();if(tab.dataset.tab==='inc')renderInc();if(tab.dataset.tab==='notes')renderNotes();
+    }));
+    $('btn-add-year').addEventListener('click',()=>{
+      const y=Number($('new-year').value),q=Number($('new-quota').value);
+      if(!Number.isInteger(y)||y<2020||y>2050||!Number.isFinite(q)||q<0){setStatus('Introduce un año y cupo válidos');return;}
+      if(Object.hasOwn(state.quotas,String(y))){setStatus('El año ya existe: ajusta su cupo con los botones');return;}
+      rememberUndo();state.quotas[y]=q;$('new-year').value='';$('new-quota').value='0';persistAndRefresh('Año incluido');
+    });
+    $('btn-save').addEventListener('click',()=>saveState('Guardado manual'));
+    $('btn-folder').addEventListener('click',pickBackupFolder);
+    $('chk-autosave-folder').addEventListener('change',async e=>{
+      if(e.target.checked && !folderHandle){e.target.checked=false;await pickBackupFolder();return;}
+      autoSaveFolderEnabled=e.target.checked;localStorage.setItem(AUTOSAVE_PREF_KEY,autoSaveFolderEnabled?'1':'0');
+      setStatus(autoSaveFolderEnabled?'Autoguardado en carpeta activado':'Autoguardado en carpeta desactivado');
+      if(autoSaveFolderEnabled&&folderHandle)await writeJsonToSelectedFolder(JSON.stringify(state,null,2),{silentIfUnset:true});
+    });
+    $('btn-save-as').addEventListener('click',saveJsonAsPicker);
+    $('btn-export').addEventListener('click', async () => {
+      const jsonText = JSON.stringify(state, null, 2);
+      const filename = copyName();
+      if (folderHandle && supportsDirectoryPicker()) {
+        const saved = await writeFileToSelectedFolder(filename, jsonText);
+        if (saved) return;
+      }
+      downloadBlob(new Blob([jsonText], { type: 'application/json' }), filename);
+      setStatus('Copia JSON descargada con fecha y hora (elige una carpeta para guardarla allí)');
+    });
+    async function importFromFile(file) {
+      const imported = validateImported(JSON.parse(await file.text()));
+      rememberUndo();
+      state = imported;
+      persistAndRefresh('JSON importado con notas');
+    }
+
+    $('btn-import').addEventListener('click', async () => {
+      if (typeof window.showOpenFilePicker === 'function' && !isInIframe()) {
+        try {
+          const pickerOpts = {
+            multiple: false,
+            types: [{
+              description: 'Archivo JSON',
+              accept: { 'application/json': ['.json'] }
+            }]
+          };
+          if (folderHandle) {
+            await ensureWritePermission(folderHandle);
+            pickerOpts.startIn = folderHandle;
+          }
+          const [handle] = await window.showOpenFilePicker(pickerOpts);
+          if (!handle) return;
+          const file = await handle.getFile();
+          await importFromFile(file);
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            setStatus('Importación cancelada');
+            return;
+          }
+          // Si falla startIn o el picker, caer al input clásico
+        }
+      }
+      $('file-import').click();
+    });
+
+    $('file-import').addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        await importFromFile(file);
+      } catch (err) {
+        setStatus('Error al importar: ' + err.message);
+      } finally {
+        e.target.value = '';
+      }
+    });
+    $('btn-print-le').addEventListener('click',()=>printTableView('print-le','Libre Elección (LE) — 2027 Equipo C4',['Fecha','Año cupo','Cantidad','Nota'],[...state.entries].sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[formatDMY(e.date),String(e.year),fmt(e.qty),e.note||''])));
+    $('btn-print-inc').addEventListener('click',()=>{const rows=[];MONTHS.forEach((m,j)=>(state.shifts[m]||[]).forEach((sh,i)=>{if(['B','E','P'].includes(sh)){const date=dateKey(j,i+1);rows.push([formatDMY(date),sh,state.dayNotes?.[date]||'']);}}));printTableView('print-inc','Bajas y otros — 2027 Equipo C4',['Fecha','Tipo','Nota'],rows);});
+    $('btn-print-notes').addEventListener('click',()=>{const dates=new Set([...Object.keys(state.dayNotes||{}),...state.entries.filter(e=>e.note).map(e=>e.date)]);printTableView('print-notes','Notas — 2027 Equipo C4',['Fecha','Tipo','Nota'],[...dates].sort().map(d=>[formatDMY(d),state.dayNoteTypes?.[d]||'', [state.dayNotes?.[d],...state.entries.filter(e=>e.date===d&&e.note).map(e=>'LE: '+e.note)].filter(Boolean).join(' · ')]));});
+    renderCalendar();renderLE();renderInc();renderNotes();updateFolderButtonLabel();updateEnvCapabilityUI();restoreFolderHandle();
+
+    </script>
+
+  <script>
+    (function () {
+      if (typeof window.showDirectoryPicker !== 'function') document.documentElement.classList.add('no-dir-api');
+      if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('sw.js').catch(function () {});
+        });
+      }
+      if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
+    })();
+  </script>
+</body>
+</html>
